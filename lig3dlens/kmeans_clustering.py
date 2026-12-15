@@ -42,11 +42,15 @@ def find_cluster_centers_opt(
                and "No" for others.
     """
 
-    center_indices = np.argmin(
-        cdist(centers, df.fp.tolist(), metric="euclidean"), axis=0
-    )
-    center_names = df.values[center_indices, 1]
-    return np.where(np.isin(df.values[:, 1], center_names), "Yes", "No")
+    # distances[k, i] is the distance from compound i to the centre of cluster k
+    distances = cdist(centers, df.fp.tolist(), metric="euclidean")
+    clusters = df["Cluster"].to_numpy() if "Cluster" in df else distances.argmin(axis=0)
+    is_center = np.zeros(len(df), dtype=bool)
+    for k in np.unique(clusters):
+        # each cluster's center is its member closest to the cluster centre
+        members = np.flatnonzero(clusters == k)
+        is_center[members[distances[k, members].argmin()]] = True
+    return np.where(is_center, "Yes", "No")
 
 
 def kmeans_cluster(df: pd.DataFrame, num_clusters: int) -> pd.DataFrame:
